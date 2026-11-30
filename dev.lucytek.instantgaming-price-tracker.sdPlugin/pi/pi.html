@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Instant Gaming Price Tracker</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; color: #d8d8d8; background: #2d2d2d; margin: 0; padding: 10px 14px; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  .row > span { width: 64px; flex: none; color: #a0a0a0; }
+  input[type=text] { flex: 1; min-width: 0; background: #3d3d3d; color: #e6e6e6; border: 1px solid #4a4a4a; border-radius: 3px; padding: 5px 6px; font: inherit; }
+  input[type=text]:focus { outline: none; border-color: #ff5400; }
+  button { background: #3d3d3d; color: #e6e6e6; border: 1px solid #4a4a4a; border-radius: 3px; padding: 5px 10px; font: inherit; cursor: pointer; }
+  button:hover { border-color: #ff5400; }
+  #status { margin: 4px 0 8px 72px; min-height: 16px; color: #a0a0a0; }
+  #status.ok { color: #beee11; }
+  #status.err { color: #ff7a6b; }
+  label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  a { color: #ff8a4c; cursor: pointer; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  p { color: #a0a0a0; line-height: 1.45; margin: 10px 0 0; }
+  hr { border: none; border-top: 1px solid #3d3d3d; margin: 12px 0; }
+</style>
+</head>
+<body>
+  <div class="row"><span>Gioco</span>
+    <input type="text" id="game" placeholder="Link del gioco o codice (es. 23818)" spellcheck="false">
+    <button id="set">Imposta</button>
+  </div>
+  <div id="status"></div>
+  <div class="row"><span></span><a id="search">Cerca su Instant Gaming ↗</a></div>
+  <hr>
+  <div class="row"><span>Valuta</span>
+    <label><input type="checkbox" id="hideCurrency"> Nascondi il simbolo della valuta (vale per tutti i tasti)</label>
+  </div>
+  <p><b>Uso:</b> cerca il gioco su Instant Gaming, copia il link della sua pagina e incollalo qui.
+  Premi il tasto per aprire la pagina del gioco, tienilo premuto per aggiornare subito tutti i prezzi.
+  I prezzi si aggiornano da soli ogni ora.</p>
+<script>
+  let ws, uuid, ctx, settings = {}, globals = {};
+  const $ = id => document.getElementById(id);
+  const send = obj => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); };
+  const status = (text, cls) => { $('status').textContent = text || ''; $('status').className = cls || ''; };
+
+  function showCurrent() {
+    if (settings.name) status('Mostrato: ' + settings.name, 'ok');
+    else if (settings.gameId) status('Codice ' + settings.gameId);
+    else status('Nessun gioco scelto');
+  }
+
+  function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, actionInfo) {
+    uuid = inUUID;
+    try { const a = JSON.parse(actionInfo); ctx = a.context; settings = a.payload.settings || {}; } catch (e) { settings = {}; }
+    $('game').value = settings.url || settings.gameId || '';
+    showCurrent();
+    ws = new WebSocket('ws://127.0.0.1:' + port);
+    ws.onopen = () => {
+      send({ event: registerEvent, uuid });
+      send({ event: 'getGlobalSettings', context: uuid });
+    };
+    ws.onmessage = e => {
+      const msg = JSON.parse(e.data);
+      if (msg.event === 'didReceiveGlobalSettings') {
+        globals = (msg.payload && msg.payload.settings) || {};
+        $('hideCurrency').checked = !!globals.hideCurrency;
+      } else if (msg.event === 'didReceiveSettings') {
+        settings = (msg.payload && msg.payload.settings) || {};
+      } else if (msg.event === 'sendToPropertyInspector') {
+        const p = msg.payload || {};
+        if (p.ok) { status(p.name + ' — ' + p.price, 'ok'); $('game').value = p.url; }
+        else if (p.error) status(p.error, 'err');
+      }
+    };
+  }
+
+  function choose() {
+    const value = $('game').value.trim();
+    if (!value) return;
+    status('Cerco il gioco…');
+    send({ event: 'sendToPlugin', action: 'dev.lucytek.instantgaming-price-tracker.tracker', context: uuid, payload: { chooseGame: value } });
+  }
+
+  $('set').addEventListener('click', choose);
+  $('game').addEventListener('keydown', e => { if (e.key === 'Enter') choose(); });
+  $('game').addEventListener('paste', () => setTimeout(choose, 0));
+  $('search').addEventListener('click', () => {
+    const q = $('game').value.trim();
+    const url = 'https://www.instant-gaming.com/it/ricerca/' + (q && !/^https?:|^\d+$/.test(q) ? '?q=' + encodeURIComponent(q) : '');
+    send({ event: 'openUrl', payload: { url } });
+  });
+  $('hideCurrency').addEventListener('change', e => {
+    globals.hideCurrency = e.target.checked;
+    send({ event: 'setGlobalSettings', context: uuid, payload: globals });
+  });
+</script>
+</body>
+</html>

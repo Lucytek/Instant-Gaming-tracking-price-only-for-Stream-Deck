@@ -1,0 +1,11 @@
+# Pacchetto generato (va nelle Releases di GitHub, non nel codice)
+*.streamDeckPlugin
+*.zip
+
+# Log di Stream Deck
+logs/
+*.log
+
+Thumbs.db
+desktop.ini
+.DS_Store
