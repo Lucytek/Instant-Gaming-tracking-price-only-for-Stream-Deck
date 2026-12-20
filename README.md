@@ -49,4 +49,4 @@ rilasciato con licenza MIT.
 
 Progetto personale e non ufficiale, non affiliato a Instant Gaming né a Elgato.
 Il plugin legge le pagine pubbliche dei giochi, una volta all'ora per ogni tasto.
-Sviluppato da Lucytek.
+Sviluppato da [Lucytek](https://github.com/Lucytek).
