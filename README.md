@@ -39,6 +39,19 @@ Il pacchetto `.streamDeckPlugin` è un archivio zip della cartella `.sdPlugin`. 
 .\build.ps1
 ```
 
+## Struttura
+
+I file del plugin sono in `dev.lucytek.instantgaming-price-tracker.sdPlugin/`:
+
+| File | Ruolo |
+|---|---|
+| `manifest.json` | Definizione del plugin |
+| `bin/plugin.js` | Eventi di Stream Deck e aggiornamento dei tasti |
+| `bin/instant-gaming.js` | Lettura di prezzo e copertina da Instant Gaming |
+| `bin/key-image.js` | Disegno del tasto |
+| `bin/websocket.js` | Client WebSocket minimo |
+| `pi/pi.html` | Impostazioni del tasto |
+
 ## Crediti
 
 Idea e aspetto del tasto ispirati a
